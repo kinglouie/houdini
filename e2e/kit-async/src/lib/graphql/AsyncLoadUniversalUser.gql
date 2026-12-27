@@ -1,0 +1,6 @@
+query AsyncLoadUniversalUser($id: ID!) {
+  user(id: $id, snapshot: "async-load-universal") {
+    id
+    name
+  }
+}

@@ -1,0 +1,6 @@
+query AsyncLoadServerUser($id: ID!) {
+  user(id: $id, snapshot: "async-load-server") {
+    id
+    name
+  }
+}

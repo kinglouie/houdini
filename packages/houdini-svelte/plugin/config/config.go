@@ -22,12 +22,29 @@ const (
 	StorePaginationTypeRefetchable = "refetchable"
 )
 
+// PluginAPI selects what a graphql document turns into
+type PluginAPI = string
+
+const (
+	// PluginAPIStores turns documents into store classes (the default)
+	PluginAPIStores = "stores"
+	// PluginAPIDocuments turns documents into callable documents that return
+	// awaitable resources, made for Svelte's async mode
+	PluginAPIDocuments = "documents"
+)
+
 type PluginConfig struct {
 	Framework    PluginFramework        `json:"framework"`
+	API          PluginAPI              `json:"api"`
 	ClientPath   string                 `json:"client"`
 	CustomStores PluginConfigStorePaths `json:"customStores"`
 	// Static removes the session infrastructure from the application
 	Static bool `json:"static"`
+}
+
+// UsesDocuments reports whether graphql documents become callable documents
+func (c PluginConfig) UsesDocuments() bool {
+	return c.API == PluginAPIDocuments
 }
 
 type PluginConfigStorePaths struct {

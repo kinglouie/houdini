@@ -1,0 +1,6 @@
+query AsyncSharedUser {
+  user(id: "1", snapshot: "async-shared") {
+    id
+    name
+  }
+}

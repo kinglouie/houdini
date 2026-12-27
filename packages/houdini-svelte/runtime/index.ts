@@ -5,6 +5,22 @@ export * from './stores/index.js'
 export * from './fragments.js'
 export * from './types.js'
 export * from './session.js'
+export type {
+	QueryDocument,
+	QueryResource,
+	QueryOptions,
+	FragmentDocument,
+	MutationDocument,
+	MutationOptions,
+	PaginatedQueryDocument,
+	PaginatedQueryResource,
+	PaginatedFragmentDocument,
+	Page,
+	SubscriptionDocument,
+	SubscriptionResource,
+	SubscriptionOptions,
+	DocumentEvent,
+} from './documents/index.js'
 
 type LoadResult = Promise<{ [key: string]: QueryStore<any, any> }>
 type LoadAllInput = LoadResult | Record<string, LoadResult>

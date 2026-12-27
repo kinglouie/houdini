@@ -24,6 +24,14 @@ export type HoudiniSvelteConfig = {
 	static?: boolean
 
 	/**
+	 * What a graphql document turns into. `documents` makes every query, fragment and
+	 * mutation a callable document (`UserProfile({ id })`) that returns an awaitable
+	 * resource, made for Svelte's `experimental.async`. `stores` keeps the store classes.
+	 * @default 'stores'
+	 */
+	api?: 'stores' | 'documents'
+
+	/**
 	 * set the framework to use. It should be automatically detected but you can override it here.
 	 * @default undefined
 	 */

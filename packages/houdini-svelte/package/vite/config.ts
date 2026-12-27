@@ -10,6 +10,7 @@ export function plugin_config(config: Config): Required<HoudiniSvelteConfig> {
 		static: false,
 		forceRunesMode: false,
 		framework: 'kit',
+		api: 'stores',
 		...cfg,
 		customStores: {
 			query: '../runtime/stores/query.QueryStore',

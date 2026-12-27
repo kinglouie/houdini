@@ -102,7 +102,36 @@ func (p *HoudiniSvelte) IndexFile(ctx context.Context, targetPath string) (strin
 	pluginDir = filepath.ToSlash(pluginDir)
 
 	// we just need to export all of the stores we'll generate
-	return fmt.Sprintf(`export * from './%s/stores/index.js'`, pluginDir), nil
+	index := fmt.Sprintf(`export * from './%s/stores/index.js'`, pluginDir)
+
+	pluginConfig, err := p.DB.PluginConfig(ctx)
+	if err != nil {
+		return "", err
+	}
+	if !pluginConfig.UsesDocuments() {
+		return index, nil
+	}
+
+	// documents share their name with the type the artifact exports, so they have to
+	// be exported by name: an explicit export wins over the artifacts' export *
+	docs, err := generate.ListDocuments(ctx, p.Database())
+	if err != nil {
+		return "", err
+	}
+	var names []string
+	for _, doc := range docs {
+		if generate.HasDocument(doc.Kind) {
+			names = append(names, doc.Name)
+		}
+	}
+	if len(names) > 0 {
+		index += fmt.Sprintf(
+			"\nexport { %s } from './%s/documents/index.js'",
+			strings.Join(names, ", "),
+			pluginDir,
+		)
+	}
+	return index, nil
 }
 
 func (p *HoudiniSvelte) GenerateRuntime(ctx context.Context) ([]string, error) {
@@ -120,6 +149,19 @@ func (p *HoudiniSvelte) GenerateRuntime(ctx context.Context) ([]string, error) {
 
 	// keep the slice of files up to date
 	files = append(files, storeFiles...)
+
+	// and the callable documents
+	pluginConfig, err := p.DB.PluginConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if pluginConfig.UsesDocuments() {
+		documentFiles, err := generate.GenerateDocuments(ctx, p.Database(), p.Filesystem())
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, documentFiles...)
+	}
 
 	// we're done
 	return files, nil
@@ -143,6 +185,11 @@ func (p *HoudiniSvelte) UpdateIndexFiles(ctx context.Context) ([]string, error) 
 		"index.ts",
 	)
 
+	pluginConfig, err := p.DB.PluginConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	// Get database connection
 	conn, err := p.DB.Take(ctx)
 	if err != nil {
@@ -152,7 +199,7 @@ func (p *HoudiniSvelte) UpdateIndexFiles(ctx context.Context) ([]string, error) 
 
 	// Prepare the query statement
 	stmt, err := conn.Prepare(`
-		SELECT d.name, rd.content
+		SELECT d.name, rd.content, d.kind
 		FROM documents d
 		JOIN raw_documents rd ON d.raw_document = rd.id
 		WHERE d.visible = 1
@@ -169,6 +216,22 @@ func (p *HoudiniSvelte) UpdateIndexFiles(ctx context.Context) ([]string, error) 
 	err = p.DB.StepStatement(ctx, stmt, func() {
 		name := stmt.ColumnText(0)
 		content := stmt.ColumnText(1)
+		kind := stmt.ColumnText(2)
+
+		// with the documents api, graphql() returns the callable document
+		if pluginConfig.UsesDocuments() && generate.HasDocument(kind) {
+			imports.WriteString(
+				fmt.Sprintf(
+					"import type { %s } from '$houdini/plugins/houdini-svelte/documents/%s'\n",
+					name,
+					name,
+				),
+			)
+			overloads.WriteString(
+				fmt.Sprintf("export function graphql(str: `%s`): typeof %s;\n", content, name),
+			)
+			return
+		}
 
 		imports.WriteString(
 			fmt.Sprintf(
